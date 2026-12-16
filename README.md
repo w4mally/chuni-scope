@@ -1,73 +1,89 @@
-# React + TypeScript + Vite
+# CHUNISCOPE PLUS
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+CHUNITHM-NET の記録から、レーティング、OVERPOWER、MASTER・ULTIMA の達成率やレベル別の平均スコアを1ページにまとめる非公式ツールです。
 
-Currently, two official plugins are available:
+**[CHUNISCOPE PLUS を開く](https://chuni-scope.vercel.app/)**
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Babel](https://babeljs.io/) (or [oxc](https://oxc.rs) when used in [rolldown-vite](https://vite.dev/guide/rolldown)) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
+トップページの「サンプルを表示」を選ぶと、ログインやブックマークの登録なしで集計画面を試せます。
 
-## React Compiler
+![デモ画面](docs/images/preview.png)
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+## 自分のスコアを集計する
 
-## Expanding the ESLint configuration
+ゲキチュウマイ-NET 利用権のスタンダードコースが必要です。
 
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
+### 初回の準備
 
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
+1. [CHUNISCOPE PLUS](https://chuni-scope.vercel.app/) をブラウザのブックマークに追加します。
+2. 「使い方」の「詳しい手順を見る」を開き、「ブックマークレットをコピー」を押します。
+3. 追加したブックマークを編集し、URL 欄の内容をすべてコピーしたコードに置き換えて保存します。
 
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
+### 集計と画像の保存
 
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+[CHUNITHM-NET](https://new.chunithm-net.com/) にログインし、**ホーム画面で登録したブックマークを開きます**。集計が終わると自動で結果が表示されます。次回からもこの操作だけで集計できます。
+
+「画像を共有」で集計結果全体を、「レベル別のみ共有」でレベル別集計だけを PNG 画像として保存・共有できます。
+
+> [!NOTE]
+> ページを再読み込みしたり、トップに戻ったりすると集計結果は消えます。記録を残す場合は、画面を閉じる前に画像を保存してください。
+
+## 集計の見方
+
+| 項目 | 集計方法 |
+| --- | --- |
+| 全曲集計 | SSS・SSS+・AJ・AJC・FULL CHAIN の達成数と達成率を表示します。SSS には SSS+、AJ には AJC を含みます。 |
+| ランク分布 | 各譜面を該当するランクに1回だけ数えます。未プレイの譜面は別に表示します。 |
+| レベル別集計 | Lv.10〜16 の各レベルで、プレイ済み譜面数、平均スコア、達成数・達成率、失点を表示します。 |
+
+たとえば、上のサンプルで全曲集計の **SSS は81譜面** です。ランク分布では、その内訳が **SSS 47譜面** と **SSS+ 34譜面** に分かれます。
+
+- **達成率**の分母は、未プレイを含む対象譜面の総数です。
+- **平均スコア**はプレイ済みの譜面だけで計算し、小数点以下を切り捨てます。
+- **失点（Max −）** は、プレイ済みの各譜面について満点（1,010,000点）とスコアの差を合計した値です。
+
+## データの取り扱い
+
+ブックマークレットがブラウザ上で記録を集計し、結果を表示するためにサーバーへ送信します。サーバー上のデータは集計画面が取得した時点で削除されます。取得されなかった場合も、保存から10分で期限が切れます。
+
+取得後の記録はページのメモリ上でのみ保持します。ブラウザにプレイ履歴は保存しません。
+
+## 開発
+
+React 19 / TypeScript / Vite / Tailwind CSS を使用しています。ローカル開発には Node.js 22.12 以降の 22.x と npm を推奨します。
+
+```sh
+npm ci
+npm run dev
 ```
 
-You can also install [eslint-plugin-react-x](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-dom) for React-specific lint rules:
+ターミナルに表示された URL を開き、「サンプルを表示」を選びます。サンプルの表示と画像出力には、環境変数の設定や Redis への接続は不要です。
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
+| コマンド | 内容 |
+| --- | --- |
+| `npm test` | ランクの境界値、平均スコアの計算、入力データの検証、旧形式との互換性、サンプルデータの整合性をテスト |
+| `npm run lint` | ESLint でコードをチェック |
+| `npm run build` | TypeScript の型チェックと本番用ビルド |
+| `npm run preview` | ビルドしたフロントエンドをローカルで確認 |
 
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-```
+<details>
+<summary>API とブックマークレットの開発・配布</summary>
+
+### API
+
+API は Vercel Functions 上で動作します。Vite 単体では起動しません。Redis の接続先は環境変数 `CHUNISCOPE_REDIS_URL` に設定します。未設定の場合は `REDIS_URL` を使用します。
+
+1. [`/api/save`](api/save.ts) が集計データを有効期限10分で Redis に保存し、受け渡し用の ID を返します。
+2. ブックマークレットが `/?id=...` を開きます。
+3. 集計画面が [`/api/load`](api/load.ts) に ID を渡すと、API が対応するデータを取得して Redis から削除します。
+
+### ブックマークレット
+
+[BookmarkletCode.tsx](src/components/BookmarkletCode.tsx) で生成するブックマークレットは、Gist から集計スクリプトを読み込みます。[scraper.js](src/scraper/scraper.js) の変更は配布先に自動反映されないため、公開時には Gist も更新する必要があります。
+
+別の環境で動かす場合は、`scraper.js` の `baseUrl` とブックマークレットが参照する Gist の URL を確認してください。
+
+</details>
+
+---
+
+CHUNISCOPE PLUS は非公式のプロジェクトです。株式会社セガとは一切関係ありません。

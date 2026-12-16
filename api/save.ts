@@ -10,7 +10,6 @@ const ALLOWED_ORIGINS = [
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
 	const origin = req.headers.origin;
-	const redis = new Redis((process.env.CHUNISCOPE_REDIS_URL ?? process.env.REDIS_URL)!);
 
 	if (origin && ALLOWED_ORIGINS.includes(origin)) {
 		res.setHeader('Access-Control-Allow-Origin', origin);
@@ -25,6 +24,11 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 		return res.status(200).end();
 	}
 
+	if (req.method !== 'POST') {
+		res.setHeader('Allow', 'POST, OPTIONS');
+		return res.status(405).end();
+	}
+	const redis = new Redis((process.env.CHUNISCOPE_REDIS_URL ?? process.env.REDIS_URL)!);
 	try {
 		const data = req.body;
 		const id = uuidv4();
@@ -36,6 +40,6 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 		console.error(error);
 		return res.status(500).json({ error: 'Internal Server Error' });
 	} finally {
-        await redis.quit();
-    }
+		await redis.quit();
+	}
 }

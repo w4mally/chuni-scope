@@ -1,7 +1,6 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import ShareButton from './shareButton';
 import { RiShare2Line } from 'react-icons/ri';
-import { IconContext } from 'react-icons';
 
 interface MobileShareButtonProps {
 	exportRef: React.RefObject<HTMLDivElement | null>;
@@ -10,73 +9,56 @@ interface MobileShareButtonProps {
 
 export const MobileShareButton = ({ exportRef, levelStatsExportRef }: MobileShareButtonProps) => {
 	const [isOpen, setIsOpen] = useState(false);
+	const menuRef = useRef<HTMLDivElement>(null);
+	const triggerRef = useRef<HTMLButtonElement>(null);
+	useEffect(() => {
+		if (!isOpen) return;
+		const closeOnEscape = (event: KeyboardEvent) => {
+			if (event.key === 'Escape') {
+				setIsOpen(false);
+				triggerRef.current?.focus();
+			}
+		};
+		const outside = (event: Event) => {
+			if (event.target instanceof Node && !menuRef.current?.contains(event.target))
+				setIsOpen(false);
+		};
+		window.addEventListener('pointerdown', outside);
+		window.addEventListener('focusin', outside);
+		window.addEventListener('keydown', closeOnEscape);
+		return () => {
+			window.removeEventListener('keydown', closeOnEscape);
+			window.removeEventListener('pointerdown', outside);
+			window.removeEventListener('focusin', outside);
+		};
+	}, [isOpen]);
 
 	return (
-		<>
+		<div className="relative md:hidden" ref={menuRef}>
+			<button
+				ref={triggerRef}
+				aria-label={isOpen ? '共有メニューを閉じる' : '画像を保存・共有'}
+				aria-expanded={isOpen}
+				aria-controls={isOpen ? 'mobile-share-options' : undefined}
+				onClick={() => setIsOpen(!isOpen)}
+				className="flex items-center gap-1 rounded-sm bg-blue-700 px-2 py-2.5 text-xs text-white"
+			>
+				<RiShare2Line size={16} />
+				共有
+			</button>
 			{isOpen && (
 				<div
-					className="fixed inset-0 z-40 bg-black/20 backdrop-blur-[1px]"
-					onClick={() => setIsOpen(false)}
-				/>
-			)}
-			<div className="md:hidden fixed bottom-6 right-6 z-50 flex flex-col items-end gap-3">
-				{/*選択肢*/}
-				{isOpen && (
-					<div className="flex flex-col gap-3 mb-2 animate-in slide-in-from-bottom-4 fade-in duration-200">
-						{/* レベル別のみ */}
-						<div className="flex items-center gap-2 justify-end">
-							<span className="text-xs font-bold text-white bg-black/50 px-2 py-1 rounded backdrop-blur-sm shadow-sm">
-								レベル別のみ
-							</span>
-							<div className="shadow-xl rounded-full">
-								<ShareButton
-									targetRef={levelStatsExportRef}
-									fileName="chuni-level.png"
-									label="共有"
-								/>
-							</div>
-						</div>
-
-						{/* 全体を保存 */}
-						<div className="flex items-center gap-2 justify-end">
-							<span className="text-xs font-bold text-white bg-black/50 px-2 py-1 rounded backdrop-blur-sm shadow-sm">
-								全体
-							</span>
-							<div className="shadow-xl rounded-full">
-								<ShareButton targetRef={exportRef} fileName="chuni-all.png" label="共有" />
-							</div>
-						</div>
-					</div>
-				)}
-
-				{/*トリガーボタン*/}
-				<button
-					onClick={() => setIsOpen(!isOpen)}
-					className={`flex items-center justify-center w-14 h-14 rounded-full shadow-2xl transition-all active:scale-95 text-black`}
-					style={{ WebkitTapHighlightColor: 'transparent', outline: 'none' }}
+					id="mobile-share-options"
+					className="absolute top-full -right-8 mt-2 grid gap-2 border border-slate-300 bg-white p-2 shadow-md"
 				>
-					{isOpen ? (
-						// 閉じる(×)アイコン
-						<svg
-							xmlns="http://www.w3.org/2000/svg"
-							fill="none"
-							viewBox="0 0 24 24"
-							strokeWidth={2.5}
-							stroke="currentColor"
-							className="w-6 h-6"
-						>
-							<path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
-						</svg>
-					) : (
-						// 保存(共有)アイコン
-						<div className="relative">
-							<IconContext.Provider value={{ size: '1.7em' }}>
-								<RiShare2Line />
-							</IconContext.Provider>
-						</div>
-					)}
-				</button>
-			</div>
-		</>
+					<ShareButton targetRef={exportRef} fileName="chuni-all.png" label="全体を共有" />
+					<ShareButton
+						targetRef={levelStatsExportRef}
+						fileName="chuni-level.png"
+						label="レベル別のみ共有"
+					/>
+				</div>
+			)}
+		</div>
 	);
 };
