@@ -10,7 +10,7 @@ const ALLOWED_ORIGINS = [
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
 	const origin = req.headers.origin;
-    const redis = new Redis(process.env.REDIS_URL!);
+	const redis = new Redis((process.env.CHUNISCOPE_REDIS_URL ?? process.env.REDIS_URL)!);
 
 	if (origin && ALLOWED_ORIGINS.includes(origin)) {
 		res.setHeader('Access-Control-Allow-Origin', origin);
