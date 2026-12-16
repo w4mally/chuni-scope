@@ -1,75 +1,41 @@
+import { useState } from 'react';
 import PlayerProfile from '../features/PlayerProfile';
-import StatCard from './StatCard';
+import Achievements from './Achievements';
 import DifficultySummary from '../features/DifficultySummary';
+import ScoreDistribution from '../features/ScoreDistribution';
 import type { ChuniData } from '../types';
 
-interface DashboardProps {
-	data: ChuniData;
-}
-
-export const Dashboard = ({ data }: DashboardProps) => {
+export const Dashboard = ({ data }: { data: ChuniData }) => {
+	const [columns, setColumns] = useState<'auto' | 1 | 2>('auto');
 	return (
-		<div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-700">
-			<div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-700">
-				<PlayerProfile data={data} />
-
-				<section className="w-full">
-					<h3 className="text-lg font-bold mb-4 flex items-center gap-2">
-						<span className="w-1.5 h-6 bg-orange-500 rounded-full"></span>
-						All Record Statistics (MASTER & ULTIMA)
-					</h3>
-					<div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3 md:gap-4">
-						<StatCard
-							label="SSS"
-							mascount={data.totals.master.sss}
-							mastotal={data.totals.master.total}
-							ultcount={data.totals.ultima.sss}
-							ulttotal={data.totals.ultima.total}
-							colorKey="rose"
-						/>
-						<StatCard
-							label="SSS+"
-							mascount={data.totals.master.sssPlus}
-							mastotal={data.totals.master.total}
-							ultcount={data.totals.ultima.sssPlus}
-							ulttotal={data.totals.ultima.total}
-							colorKey="red"
-						/>
-						<StatCard
-							label="AJ"
-							mascount={data.totals.master.aj}
-							mastotal={data.totals.master.total}
-							ultcount={data.totals.ultima.aj}
-							ulttotal={data.totals.ultima.total}
-							colorKey="orange"
-						/>
-						<StatCard
-							label="AJC"
-							mascount={data.totals.master.ajc}
-							mastotal={data.totals.master.total}
-							ultcount={data.totals.ultima.ajc}
-							ulttotal={data.totals.ultima.total}
-							colorKey="yellow"
-						/>
-						<StatCard
-							label="FULLCHAIN"
-							mascount={data.totals.master.fc}
-							mastotal={data.totals.master.total}
-							ultcount={data.totals.ultima.fc}
-							ulttotal={data.totals.ultima.total}
-							colorKey="emerald"
-						/>
+		<div className="space-y-6 sm:space-y-8">
+			<PlayerProfile data={data} />
+			<Achievements data={data} />
+			<ScoreDistribution scores={data.scores} />
+			<section aria-labelledby="levels-title">
+				<div className="mb-4 flex flex-wrap items-baseline justify-between gap-2">
+					<h2 id="levels-title" className="text-lg font-bold">
+						レベル別集計
+					</h2>
+					<div
+						role="group"
+						aria-label="1行に表示するレベル数"
+						className="flex overflow-hidden rounded-lg border border-slate-200 bg-white"
+					>
+						{(['auto', 1, 2] as const).map((n) => (
+							<button
+								key={n}
+								aria-pressed={columns === n}
+								onClick={() => setColumns(n)}
+								className="px-3 py-2 text-xs font-semibold text-slate-600 aria-pressed:bg-slate-900 aria-pressed:text-white"
+							>
+								{n === 'auto' ? '自動' : n + '列'}
+							</button>
+						))}
 					</div>
-				</section>
-
-				<section>
-					<h3 className="text-lg font-bold mb-4 flex items-center gap-2">
-						<span className="w-1.5 h-6 bg-blue-500 rounded-full"></span>
-						Difficulty Summary (MASTER & ULTIMA)
-					</h3>
-					<DifficultySummary data={data} />
-				</section>
-			</div>
+				</div>
+				<DifficultySummary data={data} columns={columns} />
+			</section>
 		</div>
 	);
 };

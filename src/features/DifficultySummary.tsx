@@ -1,107 +1,125 @@
 import type { ChuniData } from '../types';
 import { calculateAverageForLevel } from '../utils/stats';
-import { getRank, getRankColor } from '../utils/rank';
+import { getRank } from '../utils/rank';
+import { LEVELS } from '../constants/levels';
 
 interface DifficultySummaryProps {
 	data: ChuniData;
 	isExport?: boolean;
+	columns?: 'auto' | 1 | 2;
 }
 
-const levels = ['10', '10+', '11', '11+', '12', '12+', '13', '13+', '14', '14+', '15', '15+', '16'];
+const GRIDS = {
+	auto: 'grid-cols-2 sm:grid-cols-3 lg:grid-cols-4',
+	1: 'grid-cols-1',
+	2: 'grid-cols-2',
+};
 
-const DifficultySummary = ({ data , isExport = false}: DifficultySummaryProps) => {
-	const Style = isExport
-        // 保存用
-        ? "grid grid-cols-6 gap-4"
-        // 通常用
-        : "grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3";
+export default function DifficultySummary({
+	data,
+	isExport = false,
+	columns = 'auto',
+}: DifficultySummaryProps) {
 	return (
-		<section>
-			<div className = {Style}>
-				{levels.map((lv) => {
-					const avg = calculateAverageForLevel(data.scores, lv);
-					// const avgall = calculateAverageForLevelAll(data.scores, lv);
-					const stats = data.levelStats[lv] || { total: 0, sss: 0, aj: 0, ajc: 0 };
-					const isNoData = (stats.master.total + stats.ultima.total) === 0;
-
-					const getRate = (count: number) =>
-						stats.master.total + stats.ultima.total > 0 ? Math.round((count / (stats.master.total + stats.ultima.total)) * 100) : 0;
-
-					return (
-						<div
-							key={lv}
-							className={`p-3 rounded-2xl border transition-all ${
-								isNoData
-									? 'bg-slate-50 border-slate-100 opacity-50'
-									: 'bg-white border-slate-100 shadow-none border-2 hover:shadow-md'
-							}`}
-						>
-							<div className="flex justify-between items-start mb-1">
-								<span className="text-[10px] font-black text-slate-400 tracking-tighter">
-									LV {lv}
-								</span>
-								{!isNoData && (
-									<span
-										className={`text-[9px] font-bold px-1.5 py-0.5 rounded bg-slate-50 ${getRankColor(avg)}`}
-									>
-										{getRank(avg)}
-									</span>
-								)}
-							</div>
-
-							<p
-								className={`text-lg font-black tracking-tighter leading-none mb-3 ${isNoData ? 'text-slate-200' : 'text-slate-800'}`}
+		<div>
+			<div className={`grid gap-2 min-[375px]:gap-3 ${isExport ? 'grid-cols-6' : GRIDS[columns]}`}>
+				{LEVELS.map((level) => {
+					const stats = data.levelStats[level];
+					const total = stats ? stats.master.total + stats.ultima.total : 0;
+					if (!stats || !total)
+						return (
+							<article
+								key={level}
+								className="rounded-2xl border border-dashed border-slate-300 p-4 text-xs text-slate-500"
 							>
-								{isNoData ? '---' : 'AVG : ' + avg.toLocaleString()}<br/>
-							</p>
-
-							{!isNoData && (
-								<div className="space-y-2 pt-2 border-t border-slate-50">
-									<div className="flex justify-between text-[10px] font-black">
-										<div className="text-center">
-											<p className="text-slate-300 text-[8px] leading-tight">AJC</p>
-											<p className="text-yellow-500">{stats.master.ajc + stats.ultima.ajc}</p>
+								<h3 className="font-bold">LV {level}</h3>
+								<p className="mt-2">譜面なし</p>
+							</article>
+						);
+					const { master, ultima } = stats;
+					const played = data.scores.filter(
+						(score) => score.levelStr === level && score.isPlayed
+					).length;
+					const average = calculateAverageForLevel(data.scores, level);
+					const rank = getRank(average);
+					const rankColor = rank.startsWith('SSS')
+						? 'text-red-600'
+						: rank.startsWith('SS')
+							? 'text-blue-600'
+							: rank.startsWith('S')
+								? 'text-orange-700'
+								: 'text-slate-600';
+					const ajc = master.ajc + ultima.ajc;
+					const aj = master.aj + ultima.aj;
+					const sss = master.sss + ultima.sss;
+					const metrics = [
+						{ label: 'AJC', count: ajc, color: 'text-yellow-600' },
+						{ label: 'AJ', count: aj, color: 'text-orange-600' },
+						{ label: 'SSS', count: sss, color: 'text-rose-500' },
+						{ label: 'SSS+', count: master.sssPlus + ultima.sssPlus, color: 'text-red-600' },
+					];
+					return (
+						<article
+							key={level}
+							className="@container rounded-2xl border border-slate-200 bg-white text-xs tabular-nums text-slate-600"
+						>
+							<div className="px-2 py-3 @min-[10rem]:px-3 @min-[13rem]:p-4">
+								<header className="flex items-center justify-between">
+									<h3 className="font-bold tracking-wide text-slate-1500">LV {level}</h3>
+									{played > 0 && (
+										<span
+											className={`rounded bg-slate-50 px-2 py-0.5 font-bold shadow-sm ${rankColor}`}
+										>
+											<span className="sr-only">平均ランク </span>
+											{rank}
+										</span>
+									)}
+								</header>
+								<p className="mt-1 flex items-baseline gap-1 whitespace-nowrap font-semibold tracking-tight text-slate-900">
+									<span className="text-xs @min-[13rem]:text-base">Average:</span>
+									<strong className="text-base @min-[10rem]:text-lg @min-[13rem]:text-xl">
+										{played ? average.toLocaleString('ja-JP') : '—'}
+									</strong>
+								</p>
+								<dl className="mt-2 grid grid-cols-4 divide-x divide-slate-100 border-t border-slate-100 pt-2 text-center">
+									{metrics.map(({ label, count, color }) => (
+										<div key={label}>
+											<dt className="text-[10px] font-semibold @min-[11rem]:text-xs">{label}</dt>
+											<dd className={`my-0.5 font-bold @min-[11rem]:text-sm ${color}`}>{count}</dd>
+											<dd className="text-[10px] tracking-tight @min-[13rem]:text-xs">
+												{Number(((count / total) * 100).toFixed(1))}%
+											</dd>
 										</div>
-										<div className="text-center border-x border-slate-50 px-2">
-											<p className="text-slate-300 text-[8px] leading-tight">AJ</p>
-											<p className="text-orange-500">{stats.master.aj + stats.ultima.aj}</p>
-										</div>
-										<div className="text-center">
-											<p className="text-slate-300 text-[8px] leading-tight">SSS</p>
-											<p className="text-rose-400">{stats.master.sss + stats.ultima.sss}</p>
-										</div>
-									</div>
-
-									<div className="relative h-1 w-full bg-slate-50 rounded-full overflow-hidden">
-										<div
-											className="absolute h-full bg-rose-200"
-											style={{ width: `${getRate(stats.master.sss + stats.ultima.sss)}%` }}
-										></div>
-										<div
-											className="absolute h-full bg-orange-400"
-											style={{ width: `${getRate(stats.master.aj + stats.ultima.aj)}%` }}
-										></div>
-										<div
-											className="absolute h-full bg-yellow-400"
-											style={{ width: `${getRate(stats.master.ajc + stats.ultima.ajc)}%` }}
-										></div>
-									</div>
-
-									<p className="text-[8px] bg-black-600 text-center font-bold">
-										TOTAL: {stats.master.total + stats.ultima.total}{' '}
-										<span className="ml-1">({getRate(stats.master.aj + stats.ultima.aj)}% AJ, {getRate(stats.master.sss + stats.ultima.sss)}% SSS)</span>
-									</p>
-									<p className="text-[10px] text-red-600 text-center font-bold">
-										MAX-{stats.master.lost + stats.ultima.lost}
-									</p>
+									))}
+								</dl>
+								<div
+									aria-hidden="true"
+									className="relative my-2 h-1.5 overflow-hidden rounded-full bg-slate-100"
+								>
+									<div
+										className="absolute h-full bg-rose-300"
+										style={{ width: (sss / total) * 100 + '%' }}
+									/>
+									<div
+										className="absolute h-full bg-orange-400"
+										style={{ width: (aj / total) * 100 + '%' }}
+									/>
+									<div
+										className="absolute h-full bg-yellow-400"
+										style={{ width: (ajc / total) * 100 + '%' }}
+									/>
 								</div>
-							)}
-						</div>
+								<p className="text-center">
+									Played {played} / {total}
+								</p>
+								<p className="mt-1 text-center font-semibold text-red-600">
+									Max -{played ? (master.lost + ultima.lost).toLocaleString('ja-JP') : '—'}
+								</p>
+							</div>
+						</article>
 					);
 				})}
 			</div>
-		</section>
+		</div>
 	);
-};
-
-export default DifficultySummary;
+}

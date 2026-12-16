@@ -1,3 +1,4 @@
+import { MobileShareButton } from './MobileShareButton';
 import ShareButton from './shareButton';
 
 interface HeaderShareButtonProps {
@@ -6,7 +7,11 @@ interface HeaderShareButtonProps {
 	onReset: () => void;
 }
 
-export const HeaderShareButton = ({ exportRef, levelStatsExportRef, onReset }: HeaderShareButtonProps) => {
+export const HeaderShareButton = ({
+	exportRef,
+	levelStatsExportRef,
+	onReset,
+}: HeaderShareButtonProps) => {
 	return (
 		<div className="flex items-center gap-2">
 			<div className="hidden md:flex items-center gap-2">
@@ -17,11 +22,12 @@ export const HeaderShareButton = ({ exportRef, levelStatsExportRef, onReset }: H
 					label="レベル別のみ共有"
 				/>
 			</div>
+			<MobileShareButton exportRef={exportRef} levelStatsExportRef={levelStatsExportRef} />
 			<button
 				onClick={onReset}
-				className="text-xs bg-slate-100 hover:bg-slate-200 text-slate-600 px-3 py-1.5 rounded-full transition"
+				className="text-xs whitespace-nowrap text-slate-600 py-2 hover:underline md:ml-3"
 			>
-				トップに戻る
+				トップ<span className="hidden sm:inline">に戻る</span>
 			</button>
 		</div>
 	);
